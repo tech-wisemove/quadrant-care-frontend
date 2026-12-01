@@ -21,15 +21,15 @@ export interface Employee {
   employeeId: string;
   fullName: string;
   email: string;
-  mobile: string;
+  mobile?: string;
   profilePhoto?: string;
   address?: string;
   dateOfBirth?: string;
-  joiningDate: string;
+  joiningDate?: string;
   status: 'ACTIVE' | 'INACTIVE';
   loginEnabled: boolean;
   jobRoleIds: Array<JobRole | string>;
-  primaryJobRoleId: JobRole | string;
+  primaryJobRoleId?: JobRole | string;
 }
 
 export interface CareHome {

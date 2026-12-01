@@ -63,6 +63,8 @@ export function NewTimesheetPage() {
     : employee;
   const assignedRoles = employeeJobRoles(targetEmployee);
   const primaryRole = employeePrimaryJobRole(targetEmployee);
+  // Job roles are optional on employees, but a timesheet needs one.
+  const missingJobRole = !adminOwn && Boolean(targetEmployee) && assignedRoles.length === 0 && !primaryRole;
   const directory = useQuery({
     queryKey: ['admins', 'directory'],
     queryFn: adminApi.directory,
@@ -167,7 +169,14 @@ export function NewTimesheetPage() {
             ))}
           </Select>
         )}
-        {!adminOwn && assignedRoles.length <= 1 && <Input label="Job role" value={assignedRoles[0]?.name ?? primaryRole?.name ?? ''} readOnly />}
+        {!adminOwn && assignedRoles.length <= 1 && !missingJobRole && <Input label="Job role" value={assignedRoles[0]?.name ?? primaryRole?.name ?? ''} readOnly />}
+        {missingJobRole && (
+          <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+            {onBehalf
+              ? 'This employee has no job role assigned yet. Assign one from their profile before creating a timesheet.'
+              : 'No job role assigned yet. Ask an admin to assign one before submitting a timesheet.'}
+          </p>
+        )}
         <CareHomeSelect {...form.register('careHomeId')} error={form.formState.errors.careHomeId?.message} />
         {adminOwn ? (
           <Input label="Incharge / supervisor" value={superAdminName} readOnly />
@@ -184,8 +193,8 @@ export function NewTimesheetPage() {
         )}
         <Input label="Remarks" {...form.register('remarks')} />
         <div className="grid grid-cols-2 gap-3">
-          <Button type="button" variant="secondary" onClick={form.handleSubmit((v) => save(v, false))}>Save draft</Button>
-          <Button type="submit" variant="accent">Submit</Button>
+          <Button type="button" variant="secondary" disabled={missingJobRole} onClick={form.handleSubmit((v) => save(v, false))}>Save draft</Button>
+          <Button type="submit" variant="accent" disabled={missingJobRole}>Submit</Button>
         </div>
       </form>
     </div>

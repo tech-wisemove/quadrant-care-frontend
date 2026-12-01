@@ -123,7 +123,6 @@ export function EmployeeFormPage({ basePath }: { basePath: string }) {
   const existing = useQuery({ queryKey: ['employee', id], queryFn: () => employeeApi.get(id!), enabled: Boolean(id) });
   const [jobRoleIds, setJobRoleIds] = useState<string[]>([]);
   const [primaryJobRoleId, setPrimaryJobRoleId] = useState('');
-  const [jobRoleError, setJobRoleError] = useState('');
   const form = useForm({
     values: existing.data
       ? {
@@ -154,16 +153,14 @@ export function EmployeeFormPage({ basePath }: { basePath: string }) {
     ];
   }, [roles.data?.items, existing.data?.jobRoleIds]);
 
-  async function onSubmit(values: Record<string, string>) {
-    if (!jobRoleIds.length) {
-      setJobRoleError('Select at least one job role.');
-      return;
-    }
-    setJobRoleError('');
+  async function onSubmit(values: Record<string, string | undefined>) {
+    // Only full name and email are required; blank optional fields are sent as undefined.
     const payload = {
       ...values,
+      mobile: values.mobile?.trim() || undefined,
+      joiningDate: values.joiningDate || undefined,
       jobRoleIds,
-      primaryJobRoleId: primaryJobRoleId || jobRoleIds[0],
+      primaryJobRoleId: jobRoleIds.length ? primaryJobRoleId || jobRoleIds[0] : undefined,
       password: values.password || undefined,
       passcode: values.passcode || undefined,
     };
@@ -178,13 +175,13 @@ export function EmployeeFormPage({ basePath }: { basePath: string }) {
       <PageHeader title={id ? 'Edit employee' : 'Add employee'} />
       <Card className="space-y-3">
         <h3 className="font-semibold">Personal information</h3>
-        <Input label="Full name" {...form.register('fullName', { required: true })} />
+        <Input label="Full name *" {...form.register('fullName', { required: true })} />
         <Input label="Address" {...form.register('address')} />
       </Card>
       <Card className="space-y-3">
         <h3 className="font-semibold">Contact information</h3>
-        <Input label="Email" type="email" {...form.register('email', { required: true })} />
-        <Input label="Mobile" {...form.register('mobile', { required: true })} />
+        <Input label="Email *" type="email" {...form.register('email', { required: true })} />
+        <Input label="Mobile" {...form.register('mobile')} />
       </Card>
       <Card className="space-y-3">
         <h3 className="font-semibold">Employment information</h3>
@@ -192,18 +189,22 @@ export function EmployeeFormPage({ basePath }: { basePath: string }) {
           roles={pickerRoles}
           assignedIds={jobRoleIds}
           primaryId={primaryJobRoleId}
-          error={jobRoleError}
           onChange={(nextIds, nextPrimary) => {
             setJobRoleIds(nextIds);
             setPrimaryJobRoleId(nextPrimary);
-            setJobRoleError(nextIds.length ? '' : 'Select at least one job role.');
           }}
         />
-        <Input label="Joining date" type="date" {...form.register('joiningDate', { required: true })} />
+        {!jobRoleIds.length && (
+          <p className="text-xs text-slate-500">Optional — the employee can't log timesheets until a job role is assigned.</p>
+        )}
+        <Input label="Joining date" type="date" {...form.register('joiningDate')} />
       </Card>
       <Card className="space-y-3">
         <h3 className="font-semibold">Login information</h3>
-        <Input label={id ? 'New password (leave blank to keep current)' : 'Password'} type="password" {...form.register('password', { required: !id })} />
+        <Input label={id ? 'New password (leave blank to keep current)' : 'Password (optional)'} type="password" {...form.register('password')} />
+        {!id && (
+          <p className="text-xs text-slate-500">Without a password or passcode the employee can't log in until you set one.</p>
+        )}
         <Input label={id ? 'New 5-digit passcode (leave blank to keep current)' : '5-digit passcode (optional)'} inputMode="numeric" maxLength={5} {...form.register('passcode')} />
       </Card>
       <Button className="w-full" variant="accent">{id ? 'Save changes' : 'Create employee'}</Button>

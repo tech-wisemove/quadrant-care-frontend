@@ -166,7 +166,7 @@ export function OfficialTimesheetForm({
         )}
       </dl>
 
-      <div className="overflow-x-auto">
+      <div className="timesheet-table-scroll overflow-x-auto">
         <table className="w-full min-w-[980px] border-collapse text-left text-[11px]">
           <thead>
             <tr className="bg-slate-200">

@@ -75,3 +75,19 @@ html.exporting-jpeg .official-timesheet,
 html.exporting-jpeg .print-sheet {
   box-shadow: none !important;
 }
+
+/*
+ * html-to-image copies computed styles into the capture, including overflow:auto.
+ * Windows draws classic (always-visible, space-taking) scrollbars, so the table's
+ * scroll wrapper would be baked into the JPEG. Remove scrolling while exporting and
+ * let the sheet grow to fit the full table instead of clipping it.
+ */
+html.exporting-jpeg .timesheet-table-scroll {
+  overflow: visible !important;
+}
+
+html.exporting-jpeg .official-timesheet {
+  overflow: visible !important;
+  width: fit-content !important;
+  min-width: 100%;
+}

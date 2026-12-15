@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CheckCheck, Megaphone, Plus, Search, Send, Smile, Users } from 'lucide-react';
@@ -140,10 +140,23 @@ function ChatThread({ id, basePath }: { id: string; basePath: string }) {
   const [stickersOpen, setStickersOpen] = useState(false);
   const thread = useQuery({ queryKey: ['chat', 'messages', id], queryFn: () => chatApi.messages(id) });
 
+  // Mark read only when the newest unread message from someone else changes.
+  const lastUnreadId = useMemo(() => {
+    const items = thread.data?.items ?? [];
+    for (let i = items.length - 1; i >= 0; i -= 1) {
+      const item = items[i];
+      if (!item.mine && !item.readBy.some((entry) => entry.userId === user?.id)) return item._id;
+    }
+    return null;
+  }, [thread.data?.items, user?.id]);
+
   useEffect(() => {
-    if (!id) return;
-    chatApi.read(id).then(() => qc.invalidateQueries({ queryKey: ['chat'] }));
-  }, [id, thread.data?.items.length, qc]);
+    if (!id || !lastUnreadId) return;
+    chatApi.read(id).then(() => {
+      qc.invalidateQueries({ queryKey: ['chat', 'unread'] });
+      qc.invalidateQueries({ queryKey: ['chat', 'conversations'] });
+    });
+  }, [id, lastUnreadId, qc]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -154,7 +167,8 @@ function ChatThread({ id, basePath }: { id: string; basePath: string }) {
     onSuccess: () => {
       setText('');
       setStickersOpen(false);
-      qc.invalidateQueries({ queryKey: ['chat'] });
+      qc.invalidateQueries({ queryKey: ['chat', 'messages', id] });
+      qc.invalidateQueries({ queryKey: ['chat', 'conversations'] });
     },
   });
 

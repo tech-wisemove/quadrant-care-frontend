@@ -50,7 +50,12 @@ api.interceptors.response.use(
     } else if (data && typeof data === 'object' && 'message' in data) {
       message = String((data as { message?: string }).message ?? message);
     }
-    if (!original?.skipToast) toast.error(message);
+    if (error.response?.status === 429) {
+      // One shared toast for rate limiting instead of one per failed request.
+      toast.error(message, { id: 'rate-limited' });
+    } else if (!original?.skipToast) {
+      toast.error(message);
+    }
     return Promise.reject(Object.assign(error, { message }));
   },
 );

@@ -156,7 +156,7 @@ export const auditApi = {
 };
 
 export const notificationApi = {
-  list: () => api.get('/notifications').then((r) => r.data as { items: NotificationItem[]; unread: number }),
+  list: () => api.get('/notifications', { skipToast: true }).then((r) => r.data as { items: NotificationItem[]; unread: number }),
   read: (id: string) => api.patch(`/notifications/${id}/read`).then((r) => r.data),
   readAll: () => api.patch('/notifications/read-all').then((r) => r.data),
 };
@@ -167,7 +167,7 @@ export const searchApi = {
 
 export const chatApi = {
   directory: () => api.get('/chat/directory').then((r) => r.data as { items: ChatPerson[] }),
-  unread: () => api.get('/chat/unread').then((r) => r.data as { unread: number }),
+  unread: () => api.get('/chat/unread', { skipToast: true }).then((r) => r.data as { unread: number }),
   conversations: () => api.get('/chat/conversations').then((r) => r.data as { items: ChatConversation[] }),
   openDirect: (userId: string) => api.post('/chat/conversations/direct', { userId }).then((r) => r.data as ChatConversation),
   broadcast: (payload: object) =>

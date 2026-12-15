@@ -19,7 +19,8 @@ export function Header() {
   const notifications = useQuery({
     queryKey: ['notifications'],
     queryFn: notificationApi.list,
-    refetchInterval: 15000,
+    refetchInterval: 60000,
+    staleTime: 30000,
   });
   const search = useQuery({
     queryKey: ['search', q],

@@ -15,7 +15,7 @@ export function NotificationPanel({ onClose }: { onClose: () => void }) {
   const { data } = useQuery({
     queryKey: ['notifications'],
     queryFn: notificationApi.list,
-    refetchInterval: 15000,
+    staleTime: 30000,
   });
   const markRead = useMutation({
     mutationFn: notificationApi.read,

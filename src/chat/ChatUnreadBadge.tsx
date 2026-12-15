@@ -8,7 +8,8 @@ export function ChatUnreadBadge({ className }: { className?: string }) {
   const { data } = useQuery({
     queryKey: ['chat', 'unread'],
     queryFn: chatApi.unread,
-    refetchInterval: 20000,
+    refetchInterval: 60000,
+    staleTime: 30000,
     enabled: Boolean(user),
   });
   if (!data?.unread) return null;

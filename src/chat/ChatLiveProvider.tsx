@@ -4,7 +4,6 @@ import { io, type Socket } from 'socket.io-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { getAccessToken } from '../api/client';
-import { chatApi } from '../api/services';
 import { API_ORIGIN } from '../config';
 import { useAuth } from '../store/auth';
 import { inboxPath } from '../utils/chatLinks';
@@ -66,12 +65,8 @@ export function ChatLiveProvider({ children }: { children: ReactNode }) {
       qc.invalidateQueries({ queryKey: ['notifications'] });
       const currentUser = userRef.current;
       if (!currentUser || payload.message.senderId === currentUser.id) return;
-      if (activeId.current === payload.conversation._id) {
-        void chatApi.read(payload.conversation._id).then(() => {
-          qc.invalidateQueries({ queryKey: ['chat', 'unread'] });
-        });
-        return;
-      }
+      // The open thread marks itself read (InboxPage ChatThread), so no read call here.
+      if (activeId.current === payload.conversation._id) return;
       toast.message(payload.conversation.title, {
         description: payload.message.sticker || payload.message.body,
         action: {
@@ -80,11 +75,12 @@ export function ChatLiveProvider({ children }: { children: ReactNode }) {
         },
       });
     });
-    socket.on('chat:read', () => {
-      qc.invalidateQueries({ queryKey: ['chat'] });
+    // Read/delivered only change ticks inside a thread, so refresh threads only.
+    socket.on('chat:read', (payload: { conversationId?: string }) => {
+      qc.invalidateQueries({ queryKey: payload?.conversationId ? ['chat', 'messages', payload.conversationId] : ['chat', 'messages'] });
     });
     socket.on('chat:delivered', () => {
-      qc.invalidateQueries({ queryKey: ['chat'] });
+      qc.invalidateQueries({ queryKey: ['chat', 'messages'] });
     });
 
     return () => {
